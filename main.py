@@ -6,16 +6,22 @@ import math
 # Constants
 CANVAS_HEIGHT : int = 500
 CANVAS_WIDTH : int = 700
+SUBSTEP : int = 100
 
-ELECTROSTATIC_CONSTANT : int = 50000000
+PROTON_MASS : float = 938.272  # MeV/c^2
+NEUTRON_MASS : float = 939.565 # MeV/c^2
+ELECTRON_MASS : float = 0.511  # MeV/c^2
+LIGHT_SPEED : int = 1          # c, in natural units
 
-NUCLEAR_STRENGTH : int = 50000000
-NUCLEAR_RANGE : int = 50
-NUCLEAR_REPULSION : int = 100
-REPULSION_RANGE : int = 2
+ELECTRON_CHARGE : int = -1
+PROTON_CHARGE : int = 1
+NEUTRON_CHARGE : int = 0
+ELECTROSTATIC_CONSTANT : float = 1.439964  # MeV*fm
 
-UP_CHARGE : int = 2 # Set as int to aviod floating point division problems
-DOWN_CHARGE : int = -1 # Set as int to aviod floating point division problems
+YUKAWA_STRENGTH : float = 100.0    # MeV*fm
+YUKAWA_RANGE : float = 1.4         # fm
+GAUSSIAN_REPULSION : float = 200.0 # MeV
+GAUSSIAN_RANGE : float = 0.5       # fm
 
 E : float = math.e
 
@@ -23,7 +29,7 @@ E : float = math.e
 # Variables
 sim_time : float = 0
 update_interval : int = 1
-dt : float = 0.0004
+dt : float = 0.01
 
 # Class for physical particles
 class Particles():
@@ -40,25 +46,12 @@ class Particles():
         self.x : float = x
         self.velocity : float = velocity
         self.acceleration : float = acceleration
-
         if particle_type == "electron":
-            self.quarks : str = ""
-        elif particle_type == "proton":
-            self.quarks : str = "uud"
+            self.electromagnetic_charge = ELECTRON_CHARGE
         elif particle_type == "neutron":
-            self.quarks : str = "udd"
-
-        self.quark_color_charge = ""
-        if particle_type in ["proton", "neutron"]:
-            self.quark_color_charge = "".join(random.sample("rgb", 3))
-
-        if self.quarks == "":
-            self.electromagnetic_charge : float = -1
-        else:
-            self.electromagnetic_charge : float = 0
-            for i in self.quarks:
-                self.electromagnetic_charge += (DOWN_CHARGE if i == "d" else UP_CHARGE)
-            self.electromagnetic_charge = self.electromagnetic_charge // 3
+            self.electromagnetic_charge = NEUTRON_CHARGE
+        elif particle_type == "proton":
+            self.electromagnetic_charge = PROTON_CHARGE
 
     def update_position(self) -> None:
 
@@ -75,46 +68,48 @@ class Particles():
         em = ((ELECTROSTATIC_CONSTANT*self.electromagnetic_charge*other_particle_cha)*(delta_x)/r**3) if r != 0 else 0
         sn = 0
         if self.is_neucleon and other_particle_is_nucleon and r != 0:
-            sn = -NUCLEAR_STRENGTH*(E**(-r/NUCLEAR_RANGE))*((1/(r**2))+(1/(NUCLEAR_RANGE)))*(delta_x/r)
-            sn += (2*NUCLEAR_REPULSION/(REPULSION_RANGE**2))*(E**(-(r/REPULSION_RANGE)**2))*(delta_x/r)
+            sn = -YUKAWA_STRENGTH*(E**(-r/YUKAWA_RANGE))*((1/(r**2))+(1/(YUKAWA_RANGE*r)))*(delta_x/r)
+            sn += (2*GAUSSIAN_REPULSION/(GAUSSIAN_RANGE**2))*(E**(-(r/GAUSSIAN_RANGE)**2))*(delta_x/r)
         f = em + sn
         return f
 
 
 # All the particles
-proton1 = Particles(20, 100, 'proton')
-proton2 = Particles(-20, 100, 'proton')
-electron1 = Particles(0, 1, 'electron')
-neutron1 = Particles(100, 100, 'neutron')
-neutron2 = Particles(-100, 100, 'neutron')
+proton1 = Particles(-2, PROTON_MASS, 'proton')
+neutron1 = Particles(2, NEUTRON_MASS, 'neutron')
+proton2 = Particles(10, PROTON_MASS, 'proton')
+proton3 = Particles(14, PROTON_MASS, 'proton')
+neutron2 = Particles(-10, NEUTRON_MASS, 'neutron')
+neutron3 = Particles(-14, NEUTRON_MASS, 'neutron')
 
-particles = [proton1, proton2, electron1, neutron1, neutron2]
+particles = [proton1, neutron1, proton2, neutron2, proton3, neutron3]
 
 
 def update_all(root_display, canvas_display, time_display, particles_pos, particles_cha):
 
-    global sim_time, update_interval
+    global sim_time, update_interval, SUBSTEP
 
     canvas_display.delete("all")
 
-    for i in range(len(particles)):
-        net_force = 0
-        for j in range(len(particles)):
-            if j != i:
-                net_force += particles[i].applied_force(particles[j].x, particles[j].electromagnetic_charge, particles[j].is_neucleon)
-        particles[i].acceleration = net_force/particles[i].mass
+    for step in range(SUBSTEP):
+        for i in range(len(particles)):
+            net_force = 0
+            for j in range(len(particles)):
+                if j != i:
+                    net_force += particles[i].applied_force(particles[j].x, particles[j].electromagnetic_charge, particles[j].is_neucleon)
+            particles[i].acceleration = net_force/particles[i].mass
 
-    for i in range(len(particles)):
-        particles[i].update_velocity()
-    
-    for i in range(len(particles)):
-        particles[i].update_position()
+        for i in range(len(particles)):
+            particles[i].update_velocity()
+        
+        for i in range(len(particles)):
+            particles[i].update_position()
 
-    sim_time += dt
-    time_display.config(text=f"{sim_time:.5f}s")
+        sim_time += dt
+        time_display.config(text=f"{sim_time:.5f}s")
 
-    particles_pos = [particles[x].x for x in range(len(particles))]
-    particles_cha = [particles[x].electromagnetic_charge for x in range(len(particles))]
+        particles_pos = [particles[x].x for x in range(len(particles))]
+        particles_cha = [particles[x].electromagnetic_charge for x in range(len(particles))]
 
     draw_particles(particles_pos, particles_cha, canvas_display)
 
@@ -135,7 +130,7 @@ def draw_particles(particles_pos, particles_cha, canvas_display):
             elif particles_cha[i] < 0:
                 fill = 'red'
 
-            canvas_display.create_oval(particles_pos[i]+(CANVAS_WIDTH//2-5), (CANVAS_HEIGHT//2-5), particles_pos[i]+(CANVAS_WIDTH//2+5), (CANVAS_HEIGHT//2+5), fill=fill)
+            canvas_display.create_oval((particles_pos[i]*10)+(CANVAS_WIDTH//2-5), (CANVAS_HEIGHT//2-5), (particles_pos[i]*10)+(CANVAS_WIDTH//2+5), (CANVAS_HEIGHT//2+5), fill=fill)
 
 """
 Used to display all the particles
