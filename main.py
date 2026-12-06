@@ -1,5 +1,4 @@
 import tkinter as tk
-import random
 import math
 
 
@@ -34,10 +33,9 @@ dt : float = 0.01
 # Class for physical particles
 class Particles():
 
-    def __init__(self, x:float, mass:float, particle_type:str,velocity:float=0, acceleration: float=0):
+    def __init__(self, x:float, particle_type:str, velocity:float=0, acceleration: float=0):
 
         self.particle_type : str = particle_type
-        self.mass : float = mass
         if self.particle_type in ["proton", "neutron"]:
             self.is_neucleon : bool = True
         else:
@@ -46,12 +44,16 @@ class Particles():
         self.x : float = x
         self.velocity : float = velocity
         self.acceleration : float = acceleration
+
         if particle_type == "electron":
             self.electromagnetic_charge = ELECTRON_CHARGE
+            self.mass : float = ELECTRON_MASS
         elif particle_type == "neutron":
             self.electromagnetic_charge = NEUTRON_CHARGE
+            self.mass : float = NEUTRON_MASS
         elif particle_type == "proton":
             self.electromagnetic_charge = PROTON_CHARGE
+            self.mass : float = PROTON_MASS
 
     def update_position(self) -> None:
 
@@ -74,15 +76,18 @@ class Particles():
         return f
 
 
-# All the particles
-proton1 = Particles(-2, PROTON_MASS, 'proton')
-neutron1 = Particles(2, NEUTRON_MASS, 'neutron')
-proton2 = Particles(10, PROTON_MASS, 'proton')
-proton3 = Particles(14, PROTON_MASS, 'proton')
-neutron2 = Particles(-10, NEUTRON_MASS, 'neutron')
-neutron3 = Particles(-14, NEUTRON_MASS, 'neutron')
-
-particles = [proton1, neutron1, proton2, neutron2, proton3, neutron3]
+particles = []
+with open("particles.txt", "r", encoding="utf-8") as file:
+    for line in file:
+        if line[0] == "E":
+            particle = Particles(float(line[2:]), "electron")
+        elif line[0] == "N":
+            particle = Particles(float(line[2:]), "neutron")
+        elif line[0] == "P":
+            particle = Particles(float(line[2:]), "proton")
+        else:
+            continue
+        particles.append(particle)
 
 
 def update_all(root_display, canvas_display, time_display, particles_pos, particles_cha):
@@ -106,7 +111,7 @@ def update_all(root_display, canvas_display, time_display, particles_pos, partic
             particles[i].update_position()
 
         sim_time += dt
-        time_display.config(text=f"{sim_time:.5f}s")
+        time_display.config(text=f"{sim_time:.5f} fm/c")
 
         particles_pos = [particles[x].x for x in range(len(particles))]
         particles_cha = [particles[x].electromagnetic_charge for x in range(len(particles))]
