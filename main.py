@@ -1,19 +1,29 @@
-from time import sleep
 import tkinter as tk
+import random
+import math
 
 
 # Constants
 CANVAS_HEIGHT : int = 500
 CANVAS_WIDTH : int = 700
+
 ELECTROSTATIC_CONSTANT : int = 50000000
+
+NUCLEAR_STRENGTH : int = 50000000
+NUCLEAR_RANGE : int = 50
+NUCLEAR_REPULSION : int = 100
+REPULSION_RANGE : int = 2
+
 UP_CHARGE : int = 2 # Set as int to aviod floating point division problems
 DOWN_CHARGE : int = -1 # Set as int to aviod floating point division problems
+
+E : float = math.e
 
 
 # Variables
 sim_time : float = 0
 update_interval : int = 1
-dt : float = 0.001
+dt : float = 0.0004
 
 # Class for physical particles
 class Particles():
@@ -22,6 +32,10 @@ class Particles():
 
         self.particle_type : str = particle_type
         self.mass : float = mass
+        if self.particle_type in ["proton", "neutron"]:
+            self.is_neucleon : bool = True
+        else:
+            self.is_neucleon : bool = False
 
         self.x : float = x
         self.velocity : float = velocity
@@ -33,6 +47,10 @@ class Particles():
             self.quarks : str = "uud"
         elif particle_type == "neutron":
             self.quarks : str = "udd"
+
+        self.quark_color_charge = ""
+        if particle_type in ["proton", "neutron"]:
+            self.quark_color_charge = "".join(random.sample("rgb", 3))
 
         if self.quarks == "":
             self.electromagnetic_charge : float = -1
@@ -50,22 +68,27 @@ class Particles():
 
         self.velocity += self.acceleration * dt
 
-    def applied_force(self, other_particle_pos, other_particle_cha) -> float:
+    def applied_force(self, other_particle_pos, other_particle_cha, other_particle_is_nucleon) -> float:
 
-        if self.x-other_particle_pos != 0:
-            return (ELECTROSTATIC_CONSTANT*self.electromagnetic_charge*other_particle_cha)*(self.x-other_particle_pos)/abs(self.x-other_particle_pos)**3
-        else:
-            return (ELECTROSTATIC_CONSTANT*self.electromagnetic_charge*other_particle_cha)*(self.x-other_particle_pos)/0.00001
+        delta_x = self.x-other_particle_pos
+        r = abs(delta_x)
+        em = ((ELECTROSTATIC_CONSTANT*self.electromagnetic_charge*other_particle_cha)*(delta_x)/r**3) if r != 0 else 0
+        sn = 0
+        if self.is_neucleon and other_particle_is_nucleon and r != 0:
+            sn = -NUCLEAR_STRENGTH*(E**(-r/NUCLEAR_RANGE))*((1/(r**2))+(1/(NUCLEAR_RANGE)))*(delta_x/r)
+            sn += (2*NUCLEAR_REPULSION/(REPULSION_RANGE**2))*(E**(-(r/REPULSION_RANGE)**2))*(delta_x/r)
+        f = em + sn
+        return f
 
 
 # All the particles
+proton1 = Particles(20, 100, 'proton')
+proton2 = Particles(-20, 100, 'proton')
 electron1 = Particles(0, 1, 'electron')
-proton1 = Particles(50, 100, 'proton')
-proton2 = Particles(-50, 100, 'proton')
 neutron1 = Particles(100, 100, 'neutron')
 neutron2 = Particles(-100, 100, 'neutron')
 
-particles = [electron1, proton1, proton2, neutron1, neutron2]
+particles = [proton1, proton2, electron1, neutron1, neutron2]
 
 
 def update_all(root_display, canvas_display, time_display, particles_pos, particles_cha):
@@ -78,7 +101,7 @@ def update_all(root_display, canvas_display, time_display, particles_pos, partic
         net_force = 0
         for j in range(len(particles)):
             if j != i:
-                net_force += particles[i].applied_force(particles[j].x, particles[j].electromagnetic_charge)
+                net_force += particles[i].applied_force(particles[j].x, particles[j].electromagnetic_charge, particles[j].is_neucleon)
         particles[i].acceleration = net_force/particles[i].mass
 
     for i in range(len(particles)):
@@ -88,8 +111,7 @@ def update_all(root_display, canvas_display, time_display, particles_pos, partic
         particles[i].update_position()
 
     sim_time += dt
-    sim_time = float(f"{sim_time:.5f}")
-    time_display.config(text=f"{sim_time}s")
+    time_display.config(text=f"{sim_time:.5f}s")
 
     particles_pos = [particles[x].x for x in range(len(particles))]
     particles_cha = [particles[x].electromagnetic_charge for x in range(len(particles))]

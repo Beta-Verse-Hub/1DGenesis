@@ -21,3 +21,18 @@ $F=k\frac{q_1q_2}{r^2}$
 - q = charge of the particle
 - r = distance between them
 - k = Coulomb's constant which is 8.99 * 10^9 N*m^2/C^2
+
+### Strong Nuclear Force
+This is where things get tricky. In short distances Quantum Mechanics is required but to keep things simple and classical I made quarks as properties of each hadron particle and give them their corresponding color charge. I am using Yukawa potential formula for now.
+
+
+$V(r)=-g\frac{e^{-r/a}}{r}$
+
+AND
+
+$F(r)=-\frac{dV}{dr}$
+
+- V(r) = Potential energy
+- r = Distance between two nucleons
+- g = Interaction strength
+- a = Characteristic interaction range
