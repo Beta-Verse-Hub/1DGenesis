@@ -1,12 +1,40 @@
+### Import libraries and modules
 import tkinter as tk
 import math
 
 
-# Constants
-CANVAS_HEIGHT : int = 500
-CANVAS_WIDTH : int = 700
-SUBSTEP : int = 100
+### Access settings
+with open("settings.txt", "r", encoding="utf-8") as file:
+    lines = file.readlines()
 
+    if not lines:
+        print("All the settings are not set")
+        exit(1)
+
+    else:
+        MODEL = lines[0].strip()
+
+        if not MODEL in ["RU","SC"]:
+            print("Unavailable model")
+            exit(1)
+
+        CANVAS_WIDTH : int = int(lines[1].strip())
+
+        if not MODEL in ["RU","SC"]:
+            print("Unavailable model")
+            exit(1)
+
+### Constants
+CANVAS_HEIGHT : int = 500
+SUBSTEP : int = 1
+
+# Rutherford Model
+R_PROTON_MASS = 938.272   # MeV/c^2
+R_ELECTRON_MASS = 0.511     # MeV/c^2
+R_PROTON_CHARGE = 1       # Natural Unit
+R_ELECTRON_CHARGE = -1      # Natural Unit
+
+# Semi-Classical Model
 PROTON_MASS : float = 938.272  # MeV/c^2
 NEUTRON_MASS : float = 939.565 # MeV/c^2
 ELECTRON_MASS : float = 0.511  # MeV/c^2
@@ -21,6 +49,7 @@ YUKAWA_STRENGTH : float = 100.0    # MeV*fm
 YUKAWA_RANGE : float = 1.4         # fm
 GAUSSIAN_REPULSION : float = 200.0 # MeV
 GAUSSIAN_RANGE : float = 0.5       # fm
+CORE_STRENGTH = 0.1  # MeV * fm^12
 
 E : float = math.e
 
@@ -37,23 +66,45 @@ class Particles():
 
         self.particle_type : str = particle_type
         if self.particle_type in ["proton", "neutron"]:
-            self.is_neucleon : bool = True
+            self.is_nucleon : bool = True
         else:
-            self.is_neucleon : bool = False
+            self.is_nucleon : bool = False
 
         self.x : float = x
         self.velocity : float = velocity
         self.acceleration : float = acceleration
 
-        if particle_type == "electron":
-            self.electromagnetic_charge = ELECTRON_CHARGE
-            self.mass : float = ELECTRON_MASS
-        elif particle_type == "neutron":
-            self.electromagnetic_charge = NEUTRON_CHARGE
-            self.mass : float = NEUTRON_MASS
-        elif particle_type == "proton":
-            self.electromagnetic_charge = PROTON_CHARGE
-            self.mass : float = PROTON_MASS
+        if MODEL == "RU":
+
+            if particle_type == "electron":
+                self.electromagnetic_charge = R_ELECTRON_CHARGE
+                self.mass : float = R_ELECTRON_MASS
+
+            elif particle_type == "proton":
+                self.electromagnetic_charge = R_PROTON_CHARGE
+                self.mass : float = R_PROTON_MASS
+
+            else:
+                print("Unavailable subatomic particle type")
+                exit(1)
+
+        elif MODEL == "SC":
+
+            if particle_type == "electron":
+                self.electromagnetic_charge = ELECTRON_CHARGE
+                self.mass : float = ELECTRON_MASS
+
+            elif particle_type == "neutron":
+                self.electromagnetic_charge = NEUTRON_CHARGE
+                self.mass : float = NEUTRON_MASS
+
+            elif particle_type == "proton":
+                self.electromagnetic_charge = PROTON_CHARGE
+                self.mass : float = PROTON_MASS
+
+            else:
+                print("Unavailable subatomic particle type")
+                exit(1)
 
     def update_position(self) -> None:
 
@@ -69,9 +120,11 @@ class Particles():
         r = abs(delta_x)
         em = ((ELECTROSTATIC_CONSTANT*self.electromagnetic_charge*other_particle_cha)*(delta_x)/r**3) if r != 0 else 0
         sn = 0
-        if self.is_neucleon and other_particle_is_nucleon and r != 0:
-            sn = -YUKAWA_STRENGTH*(E**(-r/YUKAWA_RANGE))*((1/(r**2))+(1/(YUKAWA_RANGE*r)))*(delta_x/r)
-            sn += (2*GAUSSIAN_REPULSION/(GAUSSIAN_RANGE**2))*(E**(-(r/GAUSSIAN_RANGE)**2))*(delta_x/r)
+        if MODEL == "SC":
+            if self.is_nucleon and other_particle_is_nucleon and r != 0:
+                sn = -YUKAWA_STRENGTH*(E**(-r/YUKAWA_RANGE))*((1/(r**2))+(1/(YUKAWA_RANGE*r)))*(delta_x/r)
+                sn += (2*GAUSSIAN_REPULSION/(GAUSSIAN_RANGE**2))*(E**(-(r/GAUSSIAN_RANGE)**2))*(delta_x/r)
+                sn += (12 * CORE_STRENGTH / r**13) * delta_x
         f = em + sn
         return f
 
@@ -79,14 +132,22 @@ class Particles():
 particles = []
 with open("particles.txt", "r", encoding="utf-8") as file:
     for line in file:
-        if line[0] == "E":
-            particle = Particles(float(line[2:]), "electron")
-        elif line[0] == "N":
-            particle = Particles(float(line[2:]), "neutron")
-        elif line[0] == "P":
-            particle = Particles(float(line[2:]), "proton")
-        else:
-            continue
+        if MODEL == "RU":
+            if line[0] == "E":
+                particle = Particles(float(line[2:]), "electron")
+            elif line[0] == "P":
+                particle = Particles(float(line[2:]), "proton")
+            else:
+                continue
+        elif MODEL == "SC":
+            if line[0] == "E":
+                particle = Particles(float(line[2:]), "electron")
+            elif line[0] == "N":
+                particle = Particles(float(line[2:]), "neutron")
+            elif line[0] == "P":
+                particle = Particles(float(line[2:]), "proton")
+            else:
+                continue
         particles.append(particle)
 
 
@@ -101,7 +162,7 @@ def update_all(root_display, canvas_display, time_display, particles_pos, partic
             net_force = 0
             for j in range(len(particles)):
                 if j != i:
-                    net_force += particles[i].applied_force(particles[j].x, particles[j].electromagnetic_charge, particles[j].is_neucleon)
+                    net_force += particles[i].applied_force(particles[j].x, particles[j].electromagnetic_charge, particles[j].is_nucleon)
             particles[i].acceleration = net_force/particles[i].mass
 
         for i in range(len(particles)):
@@ -118,9 +179,7 @@ def update_all(root_display, canvas_display, time_display, particles_pos, partic
 
     draw_particles(particles_pos, particles_cha, canvas_display)
 
-    for i in particles:
-        print(i.x,end=" ")
-    print()
+
 
     root_display.after(update_interval, update_all, root_display, canvas_display, time_display, particles_pos, particles_cha)
 
