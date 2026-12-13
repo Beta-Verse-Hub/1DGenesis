@@ -1,28 +1,20 @@
 ### Import libraries and modules
 import tkinter as tk
 import math
+import json
 
 
-### Access settings
-with open("settings.txt", "r", encoding="utf-8") as file:
-    lines = file.readlines()
+with open("settings.json", "r", encoding="utf-8") as file:
+    data = json.load(file)
 
-    if not lines:
-        print("All the settings are not set")
-        exit(1)
 
-    else:
-        MODEL = lines[0].strip()
+MODEL = data["Model"]
 
-        if not MODEL in ["RU","SC"]:
-            print("Unavailable model")
-            exit(1)
+if not MODEL in ["RU","SC"]:
+    print("Unavailable model")
+    exit(1)
 
-        CANVAS_WIDTH : int = int(lines[1].strip())
-
-        if not MODEL in ["RU","SC"]:
-            print("Unavailable model")
-            exit(1)
+CANVAS_WIDTH : int = data["Window width"]
 
 ### Constants
 CANVAS_HEIGHT : int = 500
@@ -130,25 +122,34 @@ class Particles():
 
 
 particles = []
-with open("particles.txt", "r", encoding="utf-8") as file:
-    for line in file:
-        if MODEL == "RU":
-            if line[0] == "E":
-                particle = Particles(float(line[2:]), "electron")
-            elif line[0] == "P":
-                particle = Particles(float(line[2:]), "proton")
-            else:
-                continue
-        elif MODEL == "SC":
-            if line[0] == "E":
-                particle = Particles(float(line[2:]), "electron")
-            elif line[0] == "N":
-                particle = Particles(float(line[2:]), "neutron")
-            elif line[0] == "P":
-                particle = Particles(float(line[2:]), "proton")
-            else:
-                continue
-        particles.append(particle)
+for particle_data in data["Particles"]:
+
+    if MODEL == "RU":
+
+        if particle_data[0] == "E":
+            particle = Particles(float(particle_data[2:]), "electron")
+
+        elif particle_data[0] == "P":
+            particle = Particles(float(particle_data[2:]), "proton")
+
+        else:
+            continue
+
+    elif MODEL == "SC":
+
+        if particle_data[0] == "E":
+            particle = Particles(float(particle_data[2:]), "electron")
+
+        elif particle_data[0] == "N":
+            particle = Particles(float(particle_data[2:]), "neutron")
+
+        elif particle_data[0] == "P":
+            particle = Particles(float(particle_data[2:]), "proton")
+
+        else:
+            continue
+
+    particles.append(particle)
 
 
 def update_all(root_display, canvas_display, time_display, particles_pos, particles_cha):

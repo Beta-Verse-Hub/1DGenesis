@@ -1,0 +1,10 @@
+{
+    "Model" : "RU",
+    "Window width" : 700,
+    "Collapse behaviour" : "PASS",
+    "Particles" : [
+        "E -10",
+        "P 0",
+        "E 10"
+    ]
+}
