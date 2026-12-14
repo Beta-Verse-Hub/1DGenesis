@@ -18,7 +18,7 @@ CANVAS_WIDTH : int = data["Window width"]
 
 ### Constants
 CANVAS_HEIGHT : int = 500
-SUBSTEP : int = 1
+SUBSTEP : int = data["Updates per GUI update"]
 
 # Rutherford Model
 R_PROTON_MASS = 938.272   # MeV/c^2
@@ -49,7 +49,7 @@ E : float = math.e
 # Variables
 sim_time : float = 0
 update_interval : int = 1
-dt : float = 0.01
+dt : float = 0.001
 
 # Class for physical particles
 class Particles():

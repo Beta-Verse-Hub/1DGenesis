@@ -2,9 +2,10 @@
     "Model" : "RU",
     "Window width" : 700,
     "Collapse behaviour" : "PASS",
+    "Updates per GUI update" : 100,
     "Particles" : [
-        "E -10",
         "P 0",
-        "E 10"
+        "E 10",
+        "E -10"
     ]
 }
