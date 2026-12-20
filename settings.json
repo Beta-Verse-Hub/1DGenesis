@@ -1,11 +1,14 @@
 {
-    "Model" : "RU",
+    "Model" : "BO",
     "Window width" : 700,
+    "Zoom" : 0.001,
     "Collapse behaviour" : "PASS",
     "Updates per GUI update" : 100,
     "Particles" : [
         "P 0",
-        "E 10",
-        "E -10"
+        "E 50000 1",
+        "E -200000 2",
+        "E 200000 2",
+        "E -50000 1"
     ]
 }
