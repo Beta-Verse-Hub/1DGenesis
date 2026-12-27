@@ -3,16 +3,17 @@
     "Simulation width" : 700,
     "Window width" : 1000,
     "Window height" : 400,
-    "Zoom" : 0.001,
+    "Zoom" : 0.005,
     "Collapse behaviour" : "PASS",
     "Quantisation spring force for SC model": true,
+    "Bohr radius" : 10000,
     "Updates per GUI update" : 100,
     "dt" : 0.001,
     "Particles" : [
         "P 0",
-        "E 200000 2",
-        "E -200000 2",
-        "E 200000 2",
-        "E -50000 1"
+        "E 10000 1",
+        "E -40000 2",
+        "E 40000 2",
+        "E -10000 1"
     ]
 }

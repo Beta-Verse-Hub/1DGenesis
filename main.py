@@ -38,7 +38,7 @@ LIGHT_SPEED : int = 1 # c, in natural units
 
 # Force constants
 ELECTROSTATIC_CONSTANT : float = 1.439964  # MeV*fm
-BOHR_RADIUS : float = 52917.72             # fm
+BOHR_RADIUS : float = data["Bohr radius"]  # fm
 RADIUS_SPRING_CONSTANT : float = 100       # Mev/fm^2
 YUKAWA_STRENGTH : float = 100.0            # MeV*fm
 YUKAWA_RANGE : float = 1.4                 # fm
@@ -95,6 +95,8 @@ class Particles():
             if particle_type == "electron":
                 self.electromagnetic_charge : int = ELECTRON_CHARGE
                 self.mass : float = ELECTRON_MASS
+                if data["Quantisation spring force for SC model"]:
+                    self.electron_state = electron_state
 
             elif particle_type == "neutron":
                 self.electromagnetic_charge : int = NEUTRON_CHARGE
@@ -139,10 +141,32 @@ class Particles():
                     ELECTROSTATIC_CONSTANT / rn**2
                     - RADIUS_SPRING_CONSTANT * (r - rn)
                 )
+
         if MODEL == "SC":
             if self.is_nucleon and other_particle_is_nucleon and r != 0:
                 sn = -YUKAWA_STRENGTH*(E**(-r/YUKAWA_RANGE))*((1/(r**2))+(1/(YUKAWA_RANGE*r)))*(delta_x/r)
                 sn += 2*(GAUSSIAN_REPULSION/(GAUSSIAN_RANGE**2))*math.exp(-(r/GAUSSIAN_RANGE)**2)*delta_x
+
+            if data["Quantisation spring force for SC model"] and r!= 0:
+                direction = delta_x / r
+                
+                if self.particle_type == "electron" and other_particle_is_nucleon:
+                    n = self.electron_state
+                    rn = n**2 * BOHR_RADIUS
+    
+                    qf = direction * (
+                        ELECTROSTATIC_CONSTANT / rn**2
+                        - RADIUS_SPRING_CONSTANT * (r - rn)
+                    )
+    
+                elif self.is_nucleon and not other_particle_is_nucleon:
+                    n = other_electron_state
+                    rn = n**2 * BOHR_RADIUS
+    
+                    qf = direction * (
+                        ELECTROSTATIC_CONSTANT / rn**2
+                        - RADIUS_SPRING_CONSTANT * (r - rn)
+                    )
         f = em + sn + qf
         return f
 
@@ -176,7 +200,10 @@ for particle_data in data["Particles"]:
 
     elif MODEL == "SC":
 
-        if particle_datalist[0] == "E":
+        if particle_datalist[0] == "E" and data["Quantisation spring force for SC model"]:
+            particle = Particles(float(particle_datalist[1]), "electron", electron_state=int(particle_datalist[2]))
+
+        elif particle_datalist[0] == "E":
             particle = Particles(float(particle_datalist[1]), "electron")
 
         elif particle_datalist[0] == "N":
@@ -214,7 +241,7 @@ def update_all(root_display, canvas_display, simulation_labels, particles_pos, p
             net_force = 0
             for j in range(len(particles)):
                 if j != i:
-                    if particles[j].particle_type == "electron" and MODEL == "BO":
+                    if particles[j].particle_type == "electron" and MODEL in ["BO","SC"]:
                         net_force += particles[i].applied_force(particles[j].x, particles[j].electromagnetic_charge, particles[j].is_nucleon, other_electron_state=particles[j].electron_state)
                         continue
                     net_force += particles[i].applied_force(particles[j].x, particles[j].electromagnetic_charge, particles[j].is_nucleon)
