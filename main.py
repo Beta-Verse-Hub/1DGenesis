@@ -44,7 +44,6 @@ YUKAWA_STRENGTH : float = 100.0            # MeV*fm
 YUKAWA_RANGE : float = 1.4                 # fm
 GAUSSIAN_REPULSION : float = 200.0         # MeV
 GAUSSIAN_RANGE : float = 0.5               # fm
-CORE_STRENGTH = 0.1                        # MeV * fm^12
 
 E : float = math.e
 
@@ -144,7 +143,6 @@ class Particles():
             if self.is_nucleon and other_particle_is_nucleon and r != 0:
                 sn = -YUKAWA_STRENGTH*(E**(-r/YUKAWA_RANGE))*((1/(r**2))+(1/(YUKAWA_RANGE*r)))*(delta_x/r)
                 sn += 2*(GAUSSIAN_REPULSION/(GAUSSIAN_RANGE**2))*math.exp(-(r/GAUSSIAN_RANGE)**2)*delta_x
-                sn += (12 * CORE_STRENGTH / r**13) * (delta_x/r)
         f = em + sn + qf
         return f
 
