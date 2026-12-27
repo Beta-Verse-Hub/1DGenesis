@@ -14,11 +14,13 @@ if not MODEL in ["RU","SC","BO"]:
     print("Unavailable model")
     exit(1)
 
-CANVAS_WIDTH : int = data["Window width"]
+CANVAS_WIDTH : int = data["Simulation width"]
 
 ### Constants
 CANVAS_HEIGHT : int = 50
 CANVAS_ZOOM : int = data["Zoom"]
+WINDOW_WIDTH : int = data["Window width"]
+WINDOW_HEIGHT : int = data["Window height"]
 SUBSTEP : int = int(data["Updates per GUI update"])
 
 # Particle Masses
@@ -50,7 +52,7 @@ E : float = math.e
 # Variables
 sim_time : float = 0
 update_interval : int = 1
-dt : float = 0.001
+dt : float = data["dt"]
 
 # Class for physical particles
 class Particles():
@@ -134,7 +136,7 @@ class Particles():
                 n = other_electron_state
                 rn = n**2 * BOHR_RADIUS
 
-                qf = -direction * (
+                qf = direction * (
                     ELECTROSTATIC_CONSTANT / rn**2
                     - RADIUS_SPRING_CONSTANT * (r - rn)
                 )
@@ -191,7 +193,19 @@ for particle_data in data["Particles"]:
     particles.append(particle)
 
 
-def update_all(root_display, canvas_display, time_display, particles_pos, particles_cha):
+def update_particle_data(particle_labels):
+    for i, particle in enumerate(particles):
+
+        particle_labels[i].config(
+            text=(
+                f"Position = {particle.x:.3f} fm  |  "
+                f"Velocity = {particle.velocity:.6f} c  |  "
+                f"Acceleration = {particle.acceleration:.6f} /fm"
+            )
+        )
+
+
+def update_all(root_display, canvas_display, simulation_labels, particles_pos, particles_cha, particle_labels):
 
     global sim_time, update_interval
 
@@ -215,14 +229,18 @@ def update_all(root_display, canvas_display, time_display, particles_pos, partic
             particles[i].update_position()
 
         sim_time += dt
-        time_display.config(text=f"{sim_time:.5f} fm/c")
+        simulation_labels["Simulation time"].config(
+            text=f"{sim_time:.5f} fm/c"
+        )
 
         particles_pos = [particles[x].x for x in range(len(particles))]
         particles_cha = [particles[x].electromagnetic_charge for x in range(len(particles))]
 
+    update_particle_data(particle_labels)
     draw_particles(particles_pos, particles_cha, canvas_display)
 
-    root_display.after(update_interval, update_all, root_display, canvas_display, time_display, particles_pos, particles_cha)
+    root_display.after(update_interval, update_all, root_display, canvas_display, simulation_labels, particles_pos, particles_cha, particle_labels)
+
 
 def draw_particles(particles_pos, particles_cha, canvas_display):
 
@@ -248,14 +266,125 @@ def display() -> None:
     particles_cha = [particles[x].electromagnetic_charge for x in range(len(particles))]
 
     root_display = tk.Tk()
-    canvas_display = tk.Canvas(root_display, height=CANVAS_HEIGHT, width=CANVAS_WIDTH)
-    canvas_display.pack()
-    
-    time_display = tk.Label(root_display, text=f"{sim_time}s")
-    draw_particles(particles_pos, particles_cha, canvas_display)
-    time_display.pack()
+    root_display.title("Particle Simulator")
+    root_display.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}")
+    root_display.configure(bg="#171b26")
+    root_display.resizable(False, False)
 
-    root_display.after(update_interval, update_all, root_display, canvas_display, time_display, particles_pos, particles_cha)
+    # General UI styling
+    BG = "#171b26"
+    PANEL = "#222838"
+    FG = "#e0e6f0"
+    MUTED = "#929db2"
+    ACCENT = "#78a9ff"
+
+    # Particle information
+    particle_data_frame = tk.LabelFrame(
+        root_display,
+        text=" PARTICLE INFORMATION ",
+        padx=12,
+        pady=8,
+        bg=PANEL,
+        fg=ACCENT,
+        font=("JetBrains Mono", 10, "bold"),
+        bd=1,
+        relief="solid"
+    )
+    particle_data_frame.pack(fill="x", padx=12, pady=(12, 6))
+
+    particle_labels = []
+
+    for i, particle in enumerate(particles):
+        row = tk.Frame(particle_data_frame, bg=PANEL)
+        row.pack(fill="x", pady=2)
+
+        tk.Label(
+            row,
+            text=f"{i+1} {particle.particle_type.capitalize()}:",
+            bg=PANEL,
+            fg=MUTED,
+            font=("JetBrains Mono", 9),
+            width=25,
+            anchor="w"
+        ).pack(side="left")
+
+        label = tk.Label(
+            row,
+            text="",
+            bg=PANEL,
+            fg=FG,
+            font=("JetBrains Mono", 9),
+            anchor="w",
+            justify="left"
+        )
+        label.pack(side="left", fill="x", expand=True)
+
+        particle_labels.append(label)
+
+    # Simulation canvas
+    canvas_display = tk.Canvas(
+        root_display,
+        height=CANVAS_HEIGHT,
+        width=CANVAS_WIDTH,
+        bg="#10141e",
+        highlightthickness=1,
+        highlightbackground="#39445c"
+    )
+    canvas_display.pack(padx=12, pady=6)
+
+    # Simulation information
+    simulation_data_frame = tk.LabelFrame(
+        root_display,
+        text=" SIMULATION INFORMATION ",
+        padx=12,
+        pady=8,
+        bg=PANEL,
+        fg=ACCENT,
+        font=("JetBrains Mono", 10, "bold"),
+        bd=1,
+        relief="solid"
+    )
+    simulation_data_frame.pack(fill="x", padx=12, pady=(6, 12))
+
+    simulation_info = [
+        ("Model", MODEL),
+        ("Simulation time", "0 fm/c"),
+        ("Timestep", f"{dt} fm/c"),
+        ("Updates per GUI frame", str(SUBSTEP)),
+        ("Status", "Running")
+    ]
+
+    simulation_labels = {}
+
+    for name, value in simulation_info:
+        row = tk.Frame(simulation_data_frame, bg=PANEL)
+        row.pack(fill="x", pady=2)
+
+        tk.Label(
+            row,
+            text=f"{name}:",
+            bg=PANEL,
+            fg=MUTED,
+            font=("JetBrains Mono", 9),
+            width=25,
+            anchor="w"
+        ).pack(side="left")
+
+        label = tk.Label(
+            row,
+            text=value,
+            bg=PANEL,
+            fg=FG,
+            font=("JetBrains Mono", 9),
+            anchor="w"
+        )
+        label.pack(side="left")
+
+        simulation_labels[name] = label
+    
+    draw_particles(particles_pos, particles_cha, canvas_display)
+
+    root_display.after(update_interval, update_all, root_display, canvas_display, simulation_labels, particles_pos, particles_cha, particle_labels)
     root_display.mainloop()
 
 
