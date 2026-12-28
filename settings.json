@@ -1,19 +1,18 @@
 {
-    "Model" : "BO",
+    "Model" : "SC",
     "Simulation width" : 700,
     "Window width" : 1000,
     "Window height" : 400,
-    "Zoom" : 0.005,
+    "Zoom" : 10,
     "Collapse behaviour" : "PASS",
-    "Quantisation spring force for SC model": true,
-    "Bohr radius" : 10000,
+    "Quantisation spring force for SC model": false,
+    "Bohr radius" : 52917.72,
     "Updates per GUI update" : 100,
     "dt" : 0.001,
     "Particles" : [
-        "P 0",
-        "E 10000 1",
-        "E -40000 2",
-        "E 40000 2",
-        "E -10000 1"
+        "P -2",
+        "N 2",
+        "E 52917.72 1",
+        "E -52917.72 1"
     ]
 }

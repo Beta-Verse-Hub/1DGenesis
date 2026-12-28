@@ -42,7 +42,7 @@ BOHR_RADIUS : float = data["Bohr radius"]  # fm
 RADIUS_SPRING_CONSTANT : float = 100       # Mev/fm^2
 YUKAWA_STRENGTH : float = 100.0            # MeV*fm
 YUKAWA_RANGE : float = 1.4                 # fm
-GAUSSIAN_REPULSION : float = 200.0         # MeV
+GAUSSIAN_REPULSION : float = 500.0         # MeV
 GAUSSIAN_RANGE : float = 0.5               # fm
 
 E : float = math.e
@@ -54,7 +54,7 @@ update_interval : int = 1
 dt : float = data["dt"]
 
 # Class for physical particles
-class Particles():
+class Particle():
 
     def __init__(self, x:float, particle_type:str, velocity:float=0, acceleration:float=0, electron_state:int=1):
 
@@ -114,7 +114,7 @@ class Particles():
 
         self.velocity += self.acceleration * dt
 
-    def applied_force(self, other_particle_pos, other_particle_cha, other_particle_is_nucleon, other_electron_state=1) -> float:
+    def applied_force(self, other_particle_pos:float, other_particle_cha:int, other_particle_is_nucleon:bool, other_electron_state:int=1) -> float:
 
         delta_x = self.x-other_particle_pos
         r = abs(delta_x)
@@ -171,18 +171,19 @@ class Particles():
         return f
 
 
-particles = []
+particles : list[Particle] = []
 for particle_data in data["Particles"]:
 
     particle_datalist = list(particle_data.split(" "))
+    particle : Particle | None = None
 
     if MODEL == "RU":
 
         if particle_datalist[0] == "E":
-            particle = Particles(float(particle_datalist[1]), "electron")
+            particle = Particle(float(particle_datalist[1]), "electron")
 
         elif particle_datalist[0] == "P":
-            particle = Particles(float(particle_datalist[1]), "proton")
+            particle = Particle(float(particle_datalist[1]), "proton")
 
         else:
             continue
@@ -190,10 +191,10 @@ for particle_data in data["Particles"]:
     elif MODEL == "BO":
     
             if particle_datalist[0] == "E":
-                particle = Particles(float(particle_datalist[1]), "electron", electron_state=int(particle_datalist[2]))
+                particle = Particle(float(particle_datalist[1]), "electron", electron_state=int(particle_datalist[2]))
 
             elif particle_datalist[0] == "P":
-                particle = Particles(float(particle_datalist[1]), "proton")
+                particle = Particle(float(particle_datalist[1]), "proton")
     
             else:
                 continue
@@ -201,24 +202,25 @@ for particle_data in data["Particles"]:
     elif MODEL == "SC":
 
         if particle_datalist[0] == "E" and data["Quantisation spring force for SC model"]:
-            particle = Particles(float(particle_datalist[1]), "electron", electron_state=int(particle_datalist[2]))
+            particle = Particle(float(particle_datalist[1]), "electron", electron_state=int(particle_datalist[2]))
 
         elif particle_datalist[0] == "E":
-            particle = Particles(float(particle_datalist[1]), "electron")
+            particle = Particle(float(particle_datalist[1]), "electron")
 
         elif particle_datalist[0] == "N":
-            particle = Particles(float(particle_datalist[1]), "neutron")
+            particle = Particle(float(particle_datalist[1]), "neutron")
 
         elif particle_datalist[0] == "P":
-            particle = Particles(float(particle_datalist[1]), "proton")
+            particle = Particle(float(particle_datalist[1]), "proton")
 
         else:
             continue
 
-    particles.append(particle)
+    if particle:
+        particles.append(particle)
 
 
-def update_particle_data(particle_labels):
+def update_particle_data(particle_labels:list[tk.Label]):
     for i, particle in enumerate(particles):
 
         particle_labels[i].config(
@@ -230,18 +232,18 @@ def update_particle_data(particle_labels):
         )
 
 
-def update_all(root_display, canvas_display, simulation_labels, particles_pos, particles_cha, particle_labels):
+def update_all(root_display:tk.Tk, canvas_display:tk.Canvas, simulation_labels:dict[str, tk.Label], particles_pos:list[float], particles_cha:list[int], particle_labels:list[tk.Label]):
 
     global sim_time, update_interval
 
     canvas_display.delete("all")
 
-    for step in range(SUBSTEP):
+    for _step in range(SUBSTEP):
         for i in range(len(particles)):
             net_force = 0
             for j in range(len(particles)):
                 if j != i:
-                    if particles[j].particle_type == "electron" and MODEL in ["BO","SC"]:
+                    if particles[j].particle_type == "electron" and (MODEL == "BO" or (MODEL == "SC" and data["Quantisation spring force for SC model"])):
                         net_force += particles[i].applied_force(particles[j].x, particles[j].electromagnetic_charge, particles[j].is_nucleon, other_electron_state=particles[j].electron_state)
                         continue
                     net_force += particles[i].applied_force(particles[j].x, particles[j].electromagnetic_charge, particles[j].is_nucleon)
@@ -267,10 +269,11 @@ def update_all(root_display, canvas_display, simulation_labels, particles_pos, p
     root_display.after(update_interval, update_all, root_display, canvas_display, simulation_labels, particles_pos, particles_cha, particle_labels)
 
 
-def draw_particles(particles_pos, particles_cha, canvas_display):
+def draw_particles(particles_pos:list[float], particles_cha:list[int], canvas_display:tk.Canvas):
 
     for i in range(len(particles_pos)):
 
+        fill = "black"
         if particles_cha[i] == 0: 
             fill = 'green'
         elif particles_cha[i] > 0:
@@ -290,14 +293,14 @@ def display() -> None:
     particles_pos = [particles[x].x for x in range(len(particles))]
     particles_cha = [particles[x].electromagnetic_charge for x in range(len(particles))]
 
-    root_display = tk.Tk()
+    root_display : tk.Tk = tk.Tk()
     root_display.title("Particle Simulator")
     root_display.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}")
     root_display.configure(bg="#171b26")
     root_display.resizable(False, False)
 
     # General UI styling
-    BG = "#171b26"
+    _BG = "#171b26"
     PANEL = "#222838"
     FG = "#e0e6f0"
     MUTED = "#929db2"
@@ -317,7 +320,7 @@ def display() -> None:
     )
     particle_data_frame.pack(fill="x", padx=12, pady=(12, 6))
 
-    particle_labels = []
+    particle_labels : list[tk.Label] = []
 
     for i, particle in enumerate(particles):
         row = tk.Frame(particle_data_frame, bg=PANEL)
@@ -371,7 +374,7 @@ def display() -> None:
     )
     simulation_data_frame.pack(fill="x", padx=12, pady=(6, 12))
 
-    simulation_info = [
+    simulation_info : list[tuple[str, str]] = [
         ("Model", MODEL),
         ("Simulation time", "0 fm/c"),
         ("Timestep", f"{dt} fm/c"),
@@ -379,7 +382,7 @@ def display() -> None:
         ("Status", "Running")
     ]
 
-    simulation_labels = {}
+    simulation_labels : dict[str, tk.Label] = {}
 
     for name, value in simulation_info:
         row = tk.Frame(simulation_data_frame, bg=PANEL)
